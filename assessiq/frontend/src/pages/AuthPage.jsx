@@ -18,15 +18,16 @@ export default function AuthPage({ initialMode = 'login', initialRole = 'Student
   // Pages: 'login' | 'register' | 'choose-role' | 'forgot' | 'reset' | 'verify-reset'
   const [page, setPage] = useState(initialMode);
   const [role, setRole] = useState(initialRole);
-  const [uid, setUid] = useState(initialRole === 'Student' ? '23-arid-571@uaar.edu.pk' : initialRole === 'Teacher' ? 'teacher@uaar.edu.pk' : 'admin@uaar.edu.pk');
+  const [uid, setUid] = useState(initialRole === 'Student' ? '23-arid-571@uaar.edu.pk' : initialRole === 'Teacher' ? 'teacher@uaar.edu.pk' : '');
   const [rollNo, setRollNo] = useState('23-Arid-571');
   const [name, setName] = useState('');
-  const [password, setPassword] = useState('••••••••');
+  const [password, setPassword] = useState(initialRole === 'Admin' ? '' : '••••••••');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [otp, setOtp] = useState('482910');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const isAdminLogin = role === 'Admin';
 
   const finishAuth = (chosenRole, apiUser, token) => {
     if (token) localStorage.setItem('edvora_token', token);
@@ -110,49 +111,72 @@ export default function AuthPage({ initialMode = 'login', initialRole = 'Student
               style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}
             >
               <div>
-                <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--slate)' }}>Welcome back</h2>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Sign in to your Edvora account</p>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--slate)' }}>
+                  {isAdminLogin ? 'Institution Admin Sign In' : 'Welcome back'}
+                </h2>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  {isAdminLogin ? 'Sign in with your invited admin email and password.' : 'Sign in to your Edvora account'}
+                </p>
               </div>
 
-              <div className="role-tabs" style={{ margin: '0.25rem 0', gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                {['Student', 'Teacher', 'Admin'].map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    className={`role-tab ${role === r ? 'active' : ''}`}
-                    onClick={() => {
-                      setRole(r);
-                      setUid(r === 'Student' ? '23-arid-571@uaar.edu.pk' : r === 'Teacher' ? 'teacher@uaar.edu.pk' : 'admin@uaar.edu.pk');
-                    }}
-                  >
-                    {r}
+              {!isAdminLogin && (
+                <div className="role-tabs" style={{ margin: '0.25rem 0', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                  {['Student', 'Teacher', 'Admin'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={`role-tab ${role === r ? 'active' : ''}`}
+                      onClick={() => {
+                        setRole(r);
+                        setUid(r === 'Student' ? '23-arid-571@uaar.edu.pk' : r === 'Teacher' ? 'teacher@uaar.edu.pk' : '');
+                        if (r === 'Admin') setPassword('');
+                      }}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {!isAdminLogin && (
+                <>
+                  <button type="button" className="btn btn-outline" style={{ width: '100%', padding: '0.65rem' }} onClick={handleGoogleAuth}>
+                    <GoogleIcon /> Continue with Google
                   </button>
-                ))}
-              </div>
 
-              <button type="button" className="btn btn-outline" style={{ width: '100%', padding: '0.65rem' }} onClick={handleGoogleAuth}>
-                <GoogleIcon /> Continue with Google
-              </button>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.78rem', color: 'var(--text-light)' }}>
-                <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
-                <span>OR</span>
-                <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
-              </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.78rem', color: 'var(--text-light)' }}>
+                    <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+                    <span>OR</span>
+                    <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+                  </div>
+                </>
+              )}
 
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Email</label>
-                <input type="email" value={uid} onChange={(e) => setUid(e.target.value)} placeholder="23-arid-571@uaar.edu.pk" required style={{ width: '100%' }} />
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>
+                  {isAdminLogin ? 'Admin Email' : 'Email'}
+                </label>
+                <input
+                  type="email"
+                  value={uid}
+                  onChange={(e) => setUid(e.target.value)}
+                  placeholder={isAdminLogin ? 'admin@university.edu' : '23-arid-571@uaar.edu.pk'}
+                  autoComplete="email"
+                  required
+                  style={{ width: '100%' }}
+                />
               </div>
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
                   <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Password</label>
-                  <button type="button" onClick={() => { setPage('forgot'); setNotice(''); }} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--blue)' }}>
-                    Forgot password?
-                  </button>
+                  {!isAdminLogin && (
+                    <button type="button" onClick={() => { setPage('forgot'); setNotice(''); }} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--blue)' }}>
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ width: '100%' }} />
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required style={{ width: '100%' }} />
               </div>
 
               {error && <div className="badge badge-red" style={{ padding: '0.5rem 0.75rem' }}>{error}</div>}
@@ -160,12 +184,14 @@ export default function AuthPage({ initialMode = 'login', initialRole = 'Student
                 {loading ? 'Signing in...' : 'Sign in'}
               </button>
 
-              <div style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Don&apos;t have an account?{' '}
-                <button type="button" onClick={() => setPage('register')} style={{ color: 'var(--blue)', fontWeight: 600 }}>
-                  Sign up
-                </button>
-              </div>
+              {!isAdminLogin && (
+                <div style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  Don&apos;t have an account?{' '}
+                  <button type="button" onClick={() => setPage('register')} style={{ color: 'var(--blue)', fontWeight: 600 }}>
+                    Sign up
+                  </button>
+                </div>
+              )}
             </form>
           )}
 
